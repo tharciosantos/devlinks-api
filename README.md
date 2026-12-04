@@ -62,7 +62,7 @@ O token vai no cabeçalho `Authorization: Bearer <token>`.
 | `POST` | `/usuario/link` | Adiciona um link (`titulo`, `url` válida) |
 | `DELETE` | `/usuario/link/:idLink` | Remove um link do próprio perfil |
 
-Erros são sempre `{ "message": "..." }`: `400` para validação e id malformado, `401` sem token ou credencial inválida, `403` tentativa de mexer em recurso alheio, `404` recurso inexistente.
+Erros são sempre `{ "message": "..." }`: `400` para validação e id malformado, `401` sem token ou credencial inválida, `403` tentativa de editar ou excluir a conta de outro usuário, `404` recurso inexistente. Link alheio não recebe `403`: `POST /usuario/link` e `DELETE /usuario/link/:idLink` operam sempre sobre o usuário do token, então um id de link de outra conta simplesmente não encontra nada e a resposta é `200` com o perfil inalterado.
 
 ---
 
@@ -76,7 +76,7 @@ Escolhas que moldam a API — cada uma tem um porquê, e a maioria veio de um pr
 | **Schemas Zod `.strict()` na edição** | A rota de edição recusa campos fora de `name`, `email`, `password`, `profession` | Sem `.strict()`, Zod ignora campos extras e um `{ "avatar": "..." }` ou `{ "links": [...] }` passaria — o cliente alteraria campos que não são dele |
 | **Senha nunca trafega de volta** | `select("-password")` nas leituras e desestruturação nas respostas de escrita | Um perfil público ou um `GET /meu-perfil` que devolvesse o hash seria um vazamento silencioso. Nunca houve, mas só porque cada resposta faz a remoção — a suíte testa isso |
 | **Hash no hook `pre('save')` do Mongoose** | O hash acontece no modelo, não no controller | Cadastro e troca de senha atravessam caminhos diferentes. O hook garante que nenhum caminho futuro salve senha em claro |
-| **Rate limit por rota, com janelas diferentes** | Login: 5 tentativas a cada 15 min. Cadastro: 3 por hora | São os dois abusos que importam numa API pública sem conta paga: força bruta de senha e criação em massa de contas. Como está em memória, protege uma instância — não é um limite distribuído |
+| **Rate limit por rota, com janelas diferentes** | Login: 5 tentativas a cada 15 min. Cadastro: 3 por hora, ambos em `express-rate-limit` com store em memória | São os dois abusos que importam numa API pública sem conta paga: força bruta de senha e criação em massa de contas. Como está em memória, protege uma instância — não é um limite distribuído |
 | **Banco em memória nos testes** | `mongodb-memory-server` sobe um MongoDB efêmero a cada suíte | Os testes de integração rodam no CI sem Mongo Atlas. Cada PR valida as rotas de verdade, não mocks |
 
 ---
@@ -90,7 +90,7 @@ Escolhas que moldam a API — cada uma tem um porquê, e a maioria veio de um pr
 - **Ownership** em edição e exclusão: outro usuário recebe `403`.
 - **E-mail único na edição** — se o e-mail muda, a API confere que ele não pertence a outra conta.
 - **Edição restrita** aos quatro campos do cadastro; `avatar` e `links` só mudam pelas rotas próprias.
-- **Rate limiting** em login e cadastro, desativado automaticamente no ambiente de testes.
+- **Rate limiting** em login e cadastro. O código desliga os limites quando `NODE_ENV=test`, mas o script `npm test` não define essa variável — localmente e no CI os limites ficam ativos, e a suíte não chega a exercitá-los.
 
 ### Perfis e links
 
@@ -173,7 +173,7 @@ Cenários cobertos: cadastro (sucesso, e-mail duplicado, payload inválido), log
 - **Não há teste do upload de avatar.** Ele depende do Cloudinary e do Multer; exclusão de conta e exclusão de link também não têm caso dedicado — a suíte cobre os fluxos de usuário e links, não todos os caminhos.
 - **Sem coverage configurado.**
 - **Sem teste unitário dos schemas Zod isolados** — eles são exercitados pela integração.
-- **Rate limit não é testado** (desligado no ambiente de testes).
+- **Rate limit não é exercitado.** Os limites ficam ativos na suíte, mas nenhum teste os aciona.
 
 ---
 
