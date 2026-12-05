@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node index.js",
+    "seed:ci": "node scripts/seed-ci.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "dev": "node --env-file=.env --watch index.js"
