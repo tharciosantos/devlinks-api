@@ -33,10 +33,9 @@ curl https://minha-api-lih7.onrender.com/p/<id-de-um-usuario>
 # perfil público: name, avatar, profession e links — e nada mais
 ```
 
-> **A API não tem conta demo.** Para exercitar os fluxos autenticados você cria uma conta
-> com `POST /usuario` e faz login; os comandos estão em [Rotas de API](#rotas-de-api).
+**Demonstração pela interface** — Abra o [DevLinks Web](https://devlinks-web-api.vercel.app/) e escolha **Acesso Rápido de Demonstração** na tela de login para explorar um perfil com links cadastrados.
 
----
+**Teste direto da API** — Crie sua própria conta com `POST /usuario`, faça login com `POST /login` e envie o JWT no cabeçalho `Authorization: Bearer <token>` nas rotas protegidas. A API valida os dados recebidos e verifica a propriedade do recurso antes de autorizar alterações em links. Para conferir o resultado público, consulte `GET /p/:id` sem enviar o token.
 
 ## Rotas de API
 
